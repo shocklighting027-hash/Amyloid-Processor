@@ -13,3 +13,4 @@ results/*
 !results/.gitkeep
 downloaded_structures/
 *.zip
+foldx_work/

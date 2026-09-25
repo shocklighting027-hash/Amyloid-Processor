@@ -24,7 +24,10 @@ flagged for manual review in an HTML report.
    | `ambiguous_matching` | `PermutationRMSDProcessor` (global chain permutation search), then `ClusterSplitProcessor` (star-shaped multi-arm topologies), then `SplitFibrilProcessor` (independent sub-fibrils) |
    | `extrapolation_risk` | `BidirectionalAmyloidProcessor` - extends both ends instead of one |
 
-5. Writes the processed structures and an HTML review report that groups
+5. Optionally estimates the stability (Gibbs free energy, kcal/mol) of the
+   fibril core with [FoldX](https://foldxsuite.crg.eu/) - see
+   [Stability (FoldX)](#stability-foldx).
+6. Writes the processed structures and an HTML review report that groups
    structures by problem category and separates critical from informational
    warnings.
 
@@ -45,6 +48,7 @@ amyloid-processor/
 |   |-- split.py
 |   |-- downloader.py           # RCSB download
 |   |-- report.py               # HTML review report
+|   |-- foldx.py                # Delta G of the fibril core via FoldX
 |   `-- cli.py
 |-- tests/
 |-- .github/workflows/tests.yml
@@ -93,6 +97,41 @@ amyloid-processor fetch 9JSU 8EC7 --output downloaded_structures
 Use `--layers N` to change the target number of layers and `--assembly` with
 `fetch` to download biological assembly 1 instead of the asymmetric unit.
 
+## Stability (FoldX)
+
+`amyloid-processor stability` estimates the free energy (Delta G, kcal/mol)
+of the fibril core. FoldX cannot score a subset of residues, so it runs
+`SequenceDetail` on the full processed structure (all layers present, so the
+neighbours are correct) and sums the per-residue energies of the chosen layers
+only. The same idea is used in the published thermodynamic analysis of
+amyloids (van der Kant et al., Structure 2022, StAmP-DB).
+
+FoldX is **not** included (it has its own license): download it from the
+FoldX site and pass the path to the executable and to `rotabase.txt`.
+
+```bash
+# 1. build structures and save PDB files + reports.json
+amyloid-processor process --ids 9JSU 8EC7 --output results --pdb
+
+# 2a. Delta G of layers 2-7 for every structure
+amyloid-processor stability --pdb-dir results/pdb --foldx C:/FoldX/foldx.exe     --rotabase C:/FoldX/rotabase.txt --range 2 7 --output results/stability.csv
+
+# 2b. or choose the core range per structure from reports.json, using only
+#     real (not extrapolated) layers, plus the central real layer
+amyloid-processor stability --pdb-dir results/pdb --foldx C:/FoldX/foldx.exe     --rotabase C:/FoldX/rotabase.txt --reports results/reports.json
+```
+
+Notes:
+
+- `--work-dir` (default `foldx_work`) must be a path without spaces or
+  Cyrillic characters, otherwise FoldX fails.
+- Add `--repair` to run `RepairPDB` before the calculation (slower).
+- A fixed range such as 2-7 silently includes extrapolated layers whenever
+  fewer than 7 real layers exist; `--reports` avoids that.
+- The layer-to-chain map assumes the processed structure has the same number
+  of chains in every layer; structures with extra chains (for example
+  extended nucleic acids) are reported as errors in the CSV.
+
 ## Python API
 
 ```python
@@ -114,6 +153,7 @@ For every input the pipeline creates:
 
 - `<ID>_processed.cif` - the rebuilt structure (and `.pdb` plus a zip archive
   with `--pdb`)
+- `reports.json` - the raw per-structure reports (input for `stability --reports`)
 - `review_report.html` - a summary with the key numbers (core range, layers
   before/after, rise, twist, RMSD) for every structure, grouped by problem
   category
@@ -131,7 +171,8 @@ ruff check .
 pytest
 ```
 
-Tests use the bundled example structure and do not access the network.
+Tests use the bundled example structure and do not access the network or
+require FoldX.
 
 ## Limitations
 
