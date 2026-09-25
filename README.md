@@ -114,11 +114,13 @@ FoldX site and pass the path to the executable and to `rotabase.txt`.
 amyloid-processor process --ids 9JSU 8EC7 --output results --pdb
 
 # 2a. Delta G of layers 2-7 for every structure
-amyloid-processor stability --pdb-dir results/pdb --foldx C:/FoldX/foldx.exe     --rotabase C:/FoldX/rotabase.txt --range 2 7 --output results/stability.csv
+amyloid-processor stability --pdb-dir results/pdb --foldx C:/FoldX/foldx.exe \
+    --rotabase C:/FoldX/rotabase.txt --range 2 7 --output results/stability.csv
 
 # 2b. or choose the core range per structure from reports.json, using only
 #     real (not extrapolated) layers, plus the central real layer
-amyloid-processor stability --pdb-dir results/pdb --foldx C:/FoldX/foldx.exe     --rotabase C:/FoldX/rotabase.txt --reports results/reports.json
+amyloid-processor stability --pdb-dir results/pdb --foldx C:/FoldX/foldx.exe \
+    --rotabase C:/FoldX/rotabase.txt --reports results/reports.json
 ```
 
 Notes:
@@ -162,7 +164,27 @@ Each structure gets a status: `ok`, `needs_review`, or `skipped`. A warning
 means "worth checking", not "the structure is wrong": always inspect flagged
 structures visually before trusting them.
 
+**Illustrative example** (numbers are placeholders, not real output - replace
+with an actual excerpt from your own `reports.json`):
+
+| structure_id | status | layers (real -> final) | rise (A) | twist (deg) | max RMSD |
+|---|---|---|---|---|---|
+| EXAMPLE1 | ok | 6 -> 8 | 4.8 | -1.1 | 0.28 |
+| EXAMPLE2 | needs_review | 2 -> 8 | 4.7 | -1.0 | 0.41 |
+
 Generated result files are ignored by Git because they can be recreated.
+
+## Validation
+
+Two of the diagnosed edge cases (structures 8EC7 and 9JSU) were caught during
+development because the automatic diagnosis initially looked plausible but
+did not match the fibril architecture described in the corresponding
+published structure. Both were investigated, traced to specific assumptions
+in the layer/core detection step, and corrected; the fix was re-checked
+against the published data before being folded into the general pipeline
+rather than special-cased for those two IDs. This is also why every flagged
+structure is reported for manual review instead of being silently accepted -
+the automatic diagnosis is a strong prior, not a guarantee.
 
 ## Tests
 
