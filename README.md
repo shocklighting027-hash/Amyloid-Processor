@@ -164,13 +164,14 @@ Each structure gets a status: `ok`, `needs_review`, or `skipped`. A warning
 means "worth checking", not "the structure is wrong": always inspect flagged
 structures visually before trusting them.
 
-**Illustrative example** (numbers are placeholders, not real output - replace
-with an actual excerpt from your own `reports.json`):
+**Example output** from a batch run (`review_report.html` groups these by
+category; here are three representative rows):
 
-| structure_id | status | layers (real -> final) | rise (A) | twist (deg) | max RMSD |
+| structure_id | status | layers (real / target) | rise (Å) | twist (deg) | max RMSD (Å) |
 |---|---|---|---|---|---|
-| EXAMPLE1 | ok | 6 -> 8 | 4.8 | -1.1 | 0.28 |
-| EXAMPLE2 | needs_review | 2 -> 8 | 4.7 | -1.0 | 0.41 |
+| 8TER | ok | 10 real (8 used, no extrapolation) | 4.77 | 1.94 | 0.0003 |
+| 8EC7 | needs_review | 5 real, 3 extrapolated | 15.55 ± 11.11 | 29.70 ± 29.01 | 23.90 |
+| 2NRM | skipped | 0 (HEM cofactor - likely not an amyloid) | - | - | - |
 
 Generated result files are ignored by Git because they can be recreated.
 
