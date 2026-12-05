@@ -134,6 +134,47 @@ Notes:
   of chains in every layer; structures with extra chains (for example
   extended nucleic acids) are reported as errors in the CSV.
 
+## Solvation energy pipeline (`solvation_energy/`)
+
+The `solvation_energy/` folder holds the latest standalone version of the
+pipeline, which compares two independent energy estimates for the same list of
+PDB IDs:
+
+- **Solvation (Sawaya, Amyloid Illustrator)** - computed on the deposited
+  structure without extending layers. It is run in WSL through the wrapper
+  `amyloid_illustrator_batch.py` (the Fortran programs live only there; the
+  wrapper is not included in this repository). Gives Delta G per layer, per
+  residue and per chain, plus polarimap/energymap figures.
+- **FoldX** - the structure is first extended to 8 layers by the orchestrator,
+  then Delta G of layers 2-7 is summed from `SequenceDetail` and divided by 6.
+  Optionally also the full Delta G(1-8)/8 and a single central layer.
+
+Layout:
+
+```text
+solvation_energy/
+|-- scripts/                      # flat modules; entry point is amyloid_energy_pipeline.py
+|-- notebooks/energy_analysis.ipynb
+|-- Pipfile, Pipfile.lock
+`-- results/                      # generated, ignored by Git
+```
+
+Usage from the notebook (or any Python session started from `scripts/`):
+
+```python
+from pathlib import Path
+from amyloid_energy_pipeline import run_energy_pipeline
+
+run_energy_pipeline(["6NZN", "8ONS"], out_dir=Path("results/energy_run1"))
+```
+
+Output: `energy_summary.csv` (FoldX dG(2-7)/6, solvation per layer and per
+residue) and the detailed `energy_combined.csv`. The constants at the top of
+`amyloid_energy_pipeline.py` (FoldX executable, path to the Sawaya wrapper in
+WSL) are machine-specific and must be edited. `out_dir` must be an ASCII path
+without spaces, otherwise FoldX fails. Unlike the packaged `src/` version, the
+modules here use flat imports and are not installed as a package.
+
 ## Python API
 
 ```python
